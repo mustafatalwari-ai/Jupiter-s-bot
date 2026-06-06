@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jupiter S Bot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+/* ── Password Screen ── */
+#lock-screen {
+  position: fixed; inset: 0; z-index: 9999;
+  background: linear-gradient(135deg, #f5e6d8 0%, #e8c5a8 30%, #d4a082 60%, #c4856a 100%);
+  display: flex; align-items: center; justify-content: center;
+}
+#lock-screen::before {
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 20% 20%, rgba(255,220,190,0.4) 0%, transparent 60%),
+              radial-gradient(ellipse at 80% 80%, rgba(200,140,100,0.3) 0%, transparent 50%);
+  pointer-events: none;
+}
+.lock-card {
+  background: rgba(255,248,242,0.97);
+  border-radius: 24px; border: 1px solid rgba(180,120,80,0.25);
+  padding: 44px 36px; width: 100%; max-width: 380px;
+  box-shadow: 0 8px 40px rgba(150,80,40,0.18);
+  text-align: center; position: relative; z-index: 1;
+}
+.lock-icon { font-size: 42px; margin-bottom: 16px; display: block; }
+.lock-title { font-family: "Playfair Display", serif; font-size: 28px; color: #4a2c1a; font-weight: 600; margin-bottom: 6px; }
+.lock-title span { color: #c4856a; }
+.lock-sub { font-size: 12px; color: #a07050; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 32px; }
+.lock-input-wrap { position: relative; margin-bottom: 14px; }
+.lock-input-wrap input { width: 100%; padding: 14px 44px 14px 16px; border-radius: 12px; border: 1.5px solid rgba(180,120,80,0.3); background: rgba(255,248,242,0.9); font-family: "Lato", sans-serif; font-size: 15px; color: #4a2c1a; outline: none; transition: border-color 0.2s; letter-spacing: 1px; }
+.lock-input-wrap input:focus { border-color: #c4856a; }
+.lock-input-wrap input.error { border-color: #c44; }
+.eye-toggle { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); cursor: pointer; font-size: 18px; user-select: none; color: #a07050; }
+.lock-btn { width: 100%; padding: 14px; background: linear-gradient(135deg, #c4856a 0%, #9a5a3c 100%); color: #fff; border: none; border-radius: 12px; font-family: "Playfair Display", serif; font-size: 17px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 16px rgba(180,100,60,0.3); transition: all 0.2s; }
+.lock-btn:hover { transform: translateY(-1px); }
+.lock-error { font-size: 12px; color: #c44; margin-top: 10px; font-weight: 700; min-height: 18px; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --accent: #c4856a;
+  --text-dark: #4a2c1a;
+  --text-mid: #7a4f35;
+  --text-light: #a07050;
+  --border: rgba(180,120,80,0.25);
+  --card-bg: rgba(255,248,242,0.94);
+  --shadow: 0 4px 24px rgba(150,80,40,0.12);
+}
+body {
+  font-family: 'Lato', sans-serif;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #f5e6d8 0%, #e8c5a8 30%, #d4a082 60%, #c4856a 100%);
+}
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background: radial-gradient(ellipse at 20% 20%, rgba(255,220,190,0.4) 0%, transparent 60%),
+              radial-gradient(ellipse at 80% 80%, rgba(200,140,100,0.3) 0%, transparent 50%);
+  pointer-events: none;
+}
+
+/* ── Burger ── */
+#burger-btn {
+  position: fixed; top: 18px; right: 18px; z-index: 200;
+  background: rgba(255,248,242,0.97);
+  border: 1px solid var(--border); border-radius: 10px;
+  width: 44px; height: 44px;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 5px;
+  cursor: pointer; box-shadow: var(--shadow); transition: transform 0.2s;
+}
+#burger-btn:hover { transform: scale(1.05); }
+#burger-btn span { display: block; width: 20px; height: 2px; background: var(--text-dark); border-radius: 2px; transition: all 0.3s; }
+#burger-btn.open span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+#burger-btn.open span:nth-child(2) { opacity: 0; }
+#burger-btn.open span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+
+/* ── Drawer ── */
+#drawer {
+  position: fixed; top: 0; right: -380px;
+  width: 340px; height: 100vh;
+  background: rgba(255,248,242,0.99);
+  border-left: 1px solid var(--border);
+  z-index: 190; transition: right 0.35s cubic-bezier(0.4,0,0.2,1);
+  padding: 76px 24px 32px; overflow-y: auto;
+  box-shadow: -8px 0 32px rgba(150,80,40,0.15);
+}
+#drawer.open { right: 0; }
+#drawer-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(80,40,20,0.28); z-index: 180; backdrop-filter: blur(2px);
+}
+#drawer-overlay.show { display: block; }
+
+.drawer-title { font-family: 'Playfair Display', serif; font-size: 22px; color: var(--text-dark); margin-bottom: 4px; font-weight: 600; }
+.drawer-sub { font-size: 11px; color: var(--text-light); margin-bottom: 28px; letter-spacing: 1.5px; text-transform: uppercase; }
+
+.tmpl-section { margin-bottom: 28px; }
+.tmpl-section h3 { font-size: 12px; font-weight: 700; color: var(--text-mid); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+
+.upload-zone-sm {
+  border: 2px dashed var(--border); border-radius: 12px; padding: 18px;
+  text-align: center; cursor: pointer; transition: all 0.2s;
+  background: rgba(255,240,225,0.5);
+}
+.upload-zone-sm:hover { border-color: var(--accent); background: rgba(255,230,210,0.7); }
+.upload-zone-sm input { display: none; }
+.upload-zone-sm p { font-size: 12px; color: var(--text-light); line-height: 1.5; }
+.upload-zone-sm .file-name { font-size: 11px; color: var(--accent); font-weight: 700; margin-top: 8px; word-break: break-all; }
+
+/* Current template preview in drawer */
+.tmpl-current {
+  display: none; margin-bottom: 10px;
+  padding: 10px 12px; border-radius: 10px;
+  background: rgba(196,133,106,0.1);
+  border: 1px solid rgba(196,133,106,0.2);
+}
+.tmpl-current.show { display: flex; align-items: center; gap: 10px; }
+.tmpl-current img { width: 44px; height: 44px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); }
+.tmpl-current .tc-info { flex: 1; min-width: 0; }
+.tmpl-current .tc-name { font-size: 12px; font-weight: 700; color: var(--text-dark); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tmpl-current .tc-sub { font-size: 10px; color: var(--text-light); margin-top: 2px; }
+.tc-del { padding: 4px 8px; border-radius: 5px; border: 1px solid rgba(180,80,80,0.3); background: rgba(255,230,230,0.6); font-size: 10px; font-weight: 700; color: #a04040; cursor: pointer; font-family: 'Lato', sans-serif; white-space: nowrap; }
+.tc-del:hover { background: rgba(255,200,200,0.8); }
+
+.save-btn {
+  width: 100%; padding: 10px; background: var(--accent); color: #fff;
+  border: none; border-radius: 8px; font-size: 13px; font-weight: 700;
+  cursor: pointer; margin-top: 10px; font-family: 'Lato', sans-serif; transition: background 0.2s;
+}
+.save-btn:hover { background: var(--text-mid); }
+.save-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.tmpl-status { font-size: 11px; text-align: center; margin-top: 8px; font-weight: 700; min-height: 16px; }
+.tmpl-status.ok { color: #6aaa6a; }
+.tmpl-status.err { color: #c44; }
+
+/* Server URL config */
+.server-config {
+  padding: 14px; border-radius: 10px;
+  background: rgba(255,245,230,0.6);
+  border: 1px solid var(--border); margin-bottom: 20px;
+}
+.server-config label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; color: var(--text-light); display: block; margin-bottom: 8px; }
+.server-config input {
+  width: 100%; padding: 8px 10px; border-radius: 8px;
+  border: 1.5px solid var(--border); background: rgba(255,248,242,0.9);
+  font-family: 'Lato', sans-serif; font-size: 13px; color: var(--text-dark); outline: none;
+}
+.server-config input:focus { border-color: var(--accent); }
+.server-status { margin-top: 8px; font-size: 11px; font-weight: 700; }
+.server-status.online { color: #6aaa6a; }
+.server-status.offline { color: #c44; }
+.check-btn {
+  margin-top: 8px; width: 100%; padding: 7px;
+  border-radius: 7px; border: 1px solid var(--border);
+  background: rgba(255,248,242,0.9); font-size: 12px; font-weight: 700;
+  color: var(--text-mid); cursor: pointer; font-family: 'Lato', sans-serif;
+  transition: all 0.2s;
+}
+.check-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+.drawer-note { font-size: 11px; color: var(--text-light); line-height: 1.7; padding-top: 20px; border-top: 1px solid var(--border); margin-top: 8px; }
+
+/* ── Main ── */
+#main { max-width: 600px; margin: 0 auto; padding: 32px 20px 56px; position: relative; z-index: 1; }
+.brand-header { text-align: center; margin-bottom: 30px; }
+.brand-logo { font-family: 'Playfair Display', serif; font-size: 34px; color: var(--text-dark); font-weight: 600; letter-spacing: 1px; }
+.brand-logo span { color: var(--accent); }
+.brand-sub { font-size: 11px; color: var(--text-light); letter-spacing: 3px; text-transform: uppercase; margin-top: 6px; }
+
+.size-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 14px; border-radius: 20px;
+  background: rgba(196,133,106,0.15);
+  font-size: 11px; font-weight: 700;
+  color: var(--accent); letter-spacing: 1px;
+  text-transform: uppercase; margin-bottom: 20px;
+}
+
+.card { background: var(--card-bg); border-radius: 20px; border: 1px solid var(--border); padding: 26px; box-shadow: var(--shadow); margin-bottom: 14px; }
+.sec-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-light); margin-bottom: 12px; }
+
+/* Brand toggle */
+.brand-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.brand-btn { padding: 16px 10px; border-radius: 12px; border: 2px solid var(--border); background: rgba(255,245,235,0.6); cursor: pointer; text-align: center; transition: all 0.2s; font-family: 'Lato', sans-serif; }
+.brand-btn .bn { font-family: 'Playfair Display', serif; font-size: 18px; color: var(--text-dark); font-weight: 600; display: block; }
+.brand-btn .bs { font-size: 10px; color: var(--text-light); text-transform: uppercase; letter-spacing: 1px; display: block; margin-top: 2px; }
+.brand-btn:hover { border-color: var(--accent); background: rgba(255,235,215,0.9); }
+.brand-btn.active { border-color: var(--accent); background: rgba(220,160,110,0.18); box-shadow: 0 0 0 3px rgba(196,133,106,0.15); }
+.brand-btn.active .bn { color: var(--accent); }
+
+/* Template status badge on brand button */
+.brand-btn .tmpl-badge { display: block; font-size: 9px; margin-top: 4px; font-weight: 700; }
+.brand-btn .tmpl-badge.set { color: #6aaa6a; }
+.brand-btn .tmpl-badge.notset { color: #c99; }
+
+.divider { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+
+/* Tabs */
+.tab-row { display: flex; gap: 8px; margin-bottom: 14px; }
+.tab-btn { flex: 1; padding: 9px; border-radius: 8px; border: 1.5px solid var(--border); background: rgba(255,245,235,0.5); font-size: 12px; font-weight: 700; color: var(--text-mid); cursor: pointer; text-align: center; text-transform: uppercase; letter-spacing: 0.8px; font-family: 'Lato', sans-serif; transition: all 0.2s; }
+.tab-btn:hover { border-color: var(--accent); }
+.tab-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+.tab-panel { display: none; }
+.tab-panel.show { display: block; }
+
+.mti { padding: 14px 16px; background: rgba(200,140,90,0.1); border-radius: 10px; border: 1px solid rgba(200,140,90,0.22); display: flex; align-items: center; gap: 12px; }
+.mti-icon { font-size: 24px; }
+.mti-name { font-size: 14px; font-weight: 700; color: var(--text-dark); }
+.mti-sub { font-size: 11px; color: var(--text-light); margin-top: 2px; }
+.mti-preview { width: 48px; height: 48px; object-fit: cover; border-radius: 7px; border: 1px solid var(--border); display: none; }
+.mti-preview.show { display: block; }
+
+/* Design upload */
+.design-upload-zone { border: 2px dashed rgba(180,120,80,0.32); border-radius: 12px; padding: 20px 16px; text-align: center; cursor: pointer; transition: all 0.2s; background: rgba(255,240,225,0.35); }
+.design-upload-zone:hover { border-color: var(--accent); background: rgba(255,230,210,0.55); }
+.design-upload-zone input { display: none; }
+
+/* Large upload zone */
+.upload-zone-lg { border: 2px dashed rgba(180,120,80,0.32); border-radius: 12px; padding: 28px 20px; text-align: center; cursor: pointer; transition: all 0.2s; background: rgba(255,240,225,0.4); }
+.upload-zone-lg:hover { border-color: var(--accent); background: rgba(255,230,210,0.6); }
+.upload-zone-lg input { display: none; }
+.uz-icon-lg { font-size: 34px; margin-bottom: 8px; display: block; }
+.upload-zone-lg p, .design-upload-zone p { font-size: 13px; color: var(--text-mid); line-height: 1.5; }
+.file-name { font-size: 12px; color: var(--accent); font-weight: 700; margin-top: 10px; word-break: break-all; }
+
+/* Fields */
+.field { margin-bottom: 18px; }
+.field label { display: block; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-light); margin-bottom: 8px; }
+.field .opt { font-size: 9px; color: #bbb; font-weight: 400; letter-spacing: 0; text-transform: none; margin-left: 6px; }
+.field input[type="text"], .field textarea {
+  width: 100%; padding: 12px 14px; border-radius: 10px; border: 1.5px solid var(--border);
+  background: rgba(255,248,242,0.85); font-family: 'Lato', sans-serif;
+  font-size: 14px; color: var(--text-dark); transition: border-color 0.2s; outline: none; resize: vertical;
+}
+.field input[type="text"]:focus, .field textarea:focus { border-color: var(--accent); background: #fff8f2; }
+.field textarea { min-height: 120px; line-height: 1.6; }
+.char-count { text-align: right; font-size: 11px; color: var(--text-light); margin-top: 4px; }
+
+/* Generate */
+.gen-btn {
+  width: 100%; padding: 17px;
+  background: linear-gradient(135deg, #c4856a 0%, #9a5a3c 100%);
+  color: #fff; border: none; border-radius: 14px;
+  font-family: 'Playfair Display', serif; font-size: 19px; font-weight: 600;
+  cursor: pointer; letter-spacing: 0.5px;
+  box-shadow: 0 4px 18px rgba(180,100,60,0.32);
+  transition: all 0.2s; margin-top: 4px; position: relative; overflow: hidden;
+}
+.gen-btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, rgba(255,255,255,0.15) 0%, transparent 60%); }
+.gen-btn:hover { transform: translateY(-2px); box-shadow: 0 7px 22px rgba(180,100,60,0.42); }
+.gen-btn:active { transform: translateY(0); }
+.gen-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+/* Output */
+#output-area { display: none; margin-top: 14px; }
+#output-area.show { display: block; }
+.output-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.output-title { font-family: 'Playfair Display', serif; font-size: 17px; color: var(--text-dark); font-weight: 600; }
+.action-btn {
+  padding: 6px 14px; border-radius: 6px; border: 1px solid var(--border);
+  background: rgba(255,245,235,0.8); font-size: 11px; font-weight: 700;
+  color: var(--text-mid); cursor: pointer; font-family: 'Lato', sans-serif;
+  text-transform: uppercase; letter-spacing: 0.8px; transition: all 0.2s;
+}
+.action-btn:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+.action-btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.action-btn.primary:hover { background: var(--text-mid); border-color: var(--text-mid); }
+
+.output-box {
+  background: rgba(255,248,242,0.96); border: 1.5px solid var(--border);
+  border-radius: 12px; padding: 18px; font-size: 14px; color: var(--text-dark);
+  line-height: 1.8; white-space: pre-wrap; min-height: 80px;
+}
+.output-note { font-size: 11px; color: var(--text-light); text-align: center; margin-top: 12px; font-style: italic; }
+
+/* Loader */
+.dots { display: inline-flex; gap: 6px; align-items: center; }
+.dots span { width: 7px; height: 7px; background: rgba(255,255,255,0.9); border-radius: 50%; animation: db 1.2s infinite; }
+.dots span:nth-child(2) { animation-delay: 0.2s; }
+.dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes db { 0%,80%,100%{transform:scale(0.6);opacity:0.5} 40%{transform:scale(1);opacity:1} }
+
+.error-text { color: #c44; font-size: 13px; }
+
+/* Remove button */
+.remove-btn {
+  padding: 5px 12px; border-radius: 6px; border: 1px solid var(--border);
+  background: rgba(255,245,235,0.8); font-size: 11px; font-weight: 700;
+  color: var(--text-mid); cursor: pointer; font-family: 'Lato', sans-serif;
+  text-transform: uppercase; letter-spacing: 0.8px;
+}
+.remove-btn:hover { background: rgba(255,220,220,0.8); border-color: #c99; color: #a04040; }
+</style>
+</head>
+<body>
+
+<div id="lock-screen">
+  <div class="lock-card">
+    <span class="lock-icon">🔐</span>
+    <div class="lock-title">Jupiter <span>S</span> Bot</div>
+    <div class="lock-sub">Enter password to continue</div>
+    <div class="lock-input-wrap">
+      <input type="password" id="lock-input" placeholder="Password" onkeydown="if(event.key==='Enter')checkPassword()">
+      <span class="eye-toggle" onclick="toggleEye()">👁</span>
+    </div>
+    <button class="lock-btn" onclick="checkPassword()">Enter ✦</button>
+    <div class="lock-error" id="lock-error"></div>
+  </div>
+</div>
+
+
+<button id="burger-btn" onclick="toggleDrawer()">
+  <span></span><span></span><span></span>
+</button>
+<div id="drawer-overlay" onclick="closeDrawer()"></div>
+
+<!-- ═══════════════ DRAWER ═══════════════ -->
+<div id="drawer">
+  <p class="drawer-title">Template Manager</p>
+  <p class="drawer-sub">Master Template Settings</p>
+
+  <!-- Server URL -->
+  <div class="server-config">
+    <label>🌐 Backend Server URL</label>
+    <input type="text" id="server-url" placeholder="https://your-app.onrender.com" oninput="saveServerUrl()">
+    <div class="server-status" id="server-status"></div>
+    <button class="check-btn" onclick="checkServer()">Check Connection</button>
+  </div>
+
+  <!-- Rumaal -->
+  <div class="tmpl-section">
+    <h3>🪆 Rumaal Master Template</h3>
+    <div class="tmpl-current" id="r-current">
+      <img id="r-preview" src="" alt="Rumaal template">
+      <div class="tc-info">
+        <div class="tc-name" id="r-current-name">—</div>
+        <div class="tc-sub">Current master template</div>
+      </div>
+      <button class="tc-del" onclick="deleteTemplate('rumaal')">Remove</button>
+    </div>
+    <div class="upload-zone-sm" onclick="document.getElementById('r-tmpl').click()">
+      <input type="file" id="r-tmpl" accept="image/*,.psd,.ai,.pdf" onchange="selectTmpl('rumaal',this)">
+      <p>📎 Click to upload Rumaal template<br><small>PNG, JPG, PDF, PSD, AI · Max 20MB</small></p>
+      <div class="file-name" id="r-tmpl-name"></div>
+    </div>
+    <button class="save-btn" id="r-save-btn" onclick="uploadTemplate('rumaal')" disabled>Upload & Save Rumaal Template</button>
+    <div class="tmpl-status" id="r-status"></div>
+  </div>
+
+  <!-- Safra -->
+  <div class="tmpl-section">
+    <h3>🌿 Safra Master Template</h3>
+    <div class="tmpl-current" id="s-current">
+      <img id="s-preview" src="" alt="Safra template">
+      <div class="tc-info">
+        <div class="tc-name" id="s-current-name">—</div>
+        <div class="tc-sub">Current master template</div>
+      </div>
+      <button class="tc-del" onclick="deleteTemplate('safra')">Remove</button>
+    </div>
+    <div class="upload-zone-sm" onclick="document.getElementById('s-tmpl').click()">
+      <input type="file" id="s-tmpl" accept="image/*,.psd,.ai,.pdf" onchange="selectTmpl('safra',this)">
+      <p>📎 Click to upload Safra template<br><small>PNG, JPG, PDF, PSD, AI · Max 20MB</small></p>
+      <div class="file-name" id="s-tmpl-name"></div>
+    </div>
+    <button class="save-btn" id="s-save-btn" onclick="uploadTemplate('safra')" disabled>Upload & Save Safra Template</button>
+    <div class="tmpl-status" id="s-status"></div>
+  </div>
+
+  <p class="drawer-note">
+    Templates are saved permanently on the server. Fonts, colors, and layout in the master template are always preserved — only your requested changes are applied.
+  </p>
+</div>
+
+<!-- ═══════════════ MAIN ═══════════════ -->
+<div id="main">
+  <div class="brand-header">
+    <div class="brand-logo">Jupiter <span>S</span> Bot</div>
+    <div class="brand-sub">Instagram Post Generator · 1080 × 1350</div>
+  </div>
+
+  <div class="size-pill">📐 1080 × 1350 px &nbsp;·&nbsp; 4:5 Ratio</div>
+
+  <!-- Step 1 -->
+  <div class="card">
+    <div class="sec-label">Step 1 — Select Brand</div>
+    <div class="brand-grid">
+      <button class="brand-btn active" id="btn-rumaal" onclick="selectBrand('rumaal')">
+        <span class="bn">Rumaal</span>
+        <span class="bs">Master Template</span>
+        <span class="tmpl-badge notset" id="badge-rumaal">⚠ No template saved</span>
+      </button>
+      <button class="brand-btn" id="btn-safra" onclick="selectBrand('safra')">
+        <span class="bn">Safra</span>
+        <span class="bs">Master Template</span>
+        <span class="tmpl-badge notset" id="badge-safra">⚠ No template saved</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Step 2 -->
+  <div class="card">
+    <div class="sec-label">Step 2 — Post Source</div>
+    <div class="tab-row">
+      <button class="tab-btn active" id="tab-master" onclick="switchTab('master')">Use Master Template</button>
+      <button class="tab-btn" id="tab-upload" onclick="switchTab('upload')">Upload a Post</button>
+    </div>
+
+    <!-- Master template panel -->
+    <div class="tab-panel show" id="panel-master">
+      <div class="mti" id="mti">
+        <img class="mti-preview" id="mti-preview" src="" alt="Template preview">
+        <div class="mti-icon" id="mti-icon">🪆</div>
+        <div>
+          <div class="mti-name" id="mti-name">Rumaal Master Template</div>
+          <div class="mti-sub" id="mti-sub">Loading from server…</div>
+        </div>
+      </div>
+
+      <!-- Design / Photo upload (master tab) -->
+      <div style="margin-top:14px;">
+        <div class="sec-label" style="margin-bottom:8px;">Design / Photo to Place <span style="font-size:9px;color:#bbb;font-weight:400;letter-spacing:0;text-transform:none;margin-left:4px;">— optional</span></div>
+        <div class="design-upload-zone" onclick="document.getElementById('design-file').click()">
+          <input type="file" id="design-file" accept="image/*" onchange="handleDesignUpload('design-file','design-preview-wrap','design-preview','design-placeholder','design-file-name','design-actions','design-label',1)">
+          <div id="design-preview-wrap" style="display:none;">
+            <img id="design-preview" src="" alt="Design" style="max-width:100%;max-height:160px;border-radius:8px;object-fit:contain;display:block;margin:0 auto 8px;">
+          </div>
+          <div id="design-placeholder">
+            <span style="font-size:28px;">🖼️</span>
+            <p style="margin-top:6px;">Upload design or product photo<br><small style="color:var(--text-light)">This image will be placed/swapped into the post</small></p>
+          </div>
+          <div class="file-name" id="design-file-name"></div>
+        </div>
+        <div id="design-actions" style="display:none;margin-top:8px;gap:8px;align-items:center;flex-wrap:wrap;">
+          <span id="design-label" style="font-size:12px;color:var(--text-mid);flex:1;min-width:100px;"></span>
+          <button class="remove-btn" onclick="clearDesign(1)">Remove</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Upload post panel -->
+    <div class="tab-panel" id="panel-upload">
+      <div class="upload-zone-lg" onclick="document.getElementById('post-file').click()">
+        <input type="file" id="post-file" accept="image/*,.psd" onchange="handlePostUpload(this)">
+        <span class="uz-icon-lg">📁</span>
+        <p>Upload your post file<br><small style="color:var(--text-light)">Optional — leave blank to use master template</small></p>
+        <div class="file-name" id="post-file-name"></div>
+      </div>
+
+      <!-- Design / Photo upload (upload tab) -->
+      <div style="margin-top:14px;">
+        <div class="sec-label" style="margin-bottom:8px;">Design / Photo to Place <span style="font-size:9px;color:#bbb;font-weight:400;letter-spacing:0;text-transform:none;margin-left:4px;">— optional</span></div>
+        <div class="design-upload-zone" onclick="document.getElementById('design-file-2').click()">
+          <input type="file" id="design-file-2" accept="image/*" onchange="handleDesignUpload('design-file-2','design-preview-wrap-2','design-preview-2','design-placeholder-2','design-file-name-2','design-actions-2','design-label-2',2)">
+          <div id="design-preview-wrap-2" style="display:none;">
+            <img id="design-preview-2" src="" alt="Design" style="max-width:100%;max-height:160px;border-radius:8px;object-fit:contain;display:block;margin:0 auto 8px;">
+          </div>
+          <div id="design-placeholder-2">
+            <span style="font-size:28px;">🖼️</span>
+            <p style="margin-top:6px;">Upload design or product photo<br><small style="color:var(--text-light)">This image will be placed/swapped into the post</small></p>
+          </div>
+          <div class="file-name" id="design-file-name-2"></div>
+        </div>
+        <div id="design-actions-2" style="display:none;margin-top:8px;gap:8px;align-items:center;flex-wrap:wrap;">
+          <span id="design-label-2" style="font-size:12px;color:var(--text-mid);flex:1;min-width:100px;"></span>
+          <button class="remove-btn" onclick="clearDesign(2)">Remove</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 3 -->
+  <div class="card">
+    <div class="sec-label">Step 3 — Post Instructions</div>
+    <div class="field">
+      <label>Tagline <span class="opt">— optional · leave blank to keep original</span></label>
+      <input type="text" id="tagline-input" placeholder="Enter new tagline…" maxlength="120">
+    </div>
+    <div class="field">
+      <label>Description & Changes Needed</label>
+      <textarea id="desc-input" placeholder="Describe exactly what changes are needed. E.g.: Change the main heading to 'Eid Collection 2025', update the subtext to 'New arrivals now available'…" oninput="updateCount()"></textarea>
+      <div class="char-count"><span id="char-count">0</span> characters</div>
+    </div>
+  </div>
+
+  <button class="gen-btn" id="gen-btn" onclick="generatePost()">
+    Generate Post Instructions ✦
+  </button>
+
+  <div id="output-area">
+    <div class="card">
+      <div class="output-header">
+        <span class="output-title">📋 Bot Instructions</span>
+        <div style="display:flex;gap:8px;">
+          <button class="action-btn" onclick="copyOutput()">Copy All</button>
+          <button class="action-btn primary" onclick="downloadOutput()">⬇ Download</button>
+        </div>
+      </div>
+      <div class="output-box" id="output-box"></div>
+      <p class="output-note">Share these instructions with your designer or paste into your editing tool. Fonts and template structure remain untouched.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+let brand = 'rumaal';
+let activeTab = 'master';
+let designFile = null;
+let designFile2 = null;
+let uploadedPost = null;
+let pendingTmpl = { rumaal: null, safra: null };
+let serverTemplates = { rumaal: null, safra: null };
+let busy = false;
+
+// ── Server URL ─────────────────────────────────────────────────────────────
+function getServerUrl() {
+  return (document.getElementById('server-url').value || localStorage.getItem('jsbot_server') || '').replace(/\/$/, '');
+}
+function saveServerUrl() {
+  localStorage.setItem('jsbot_server', document.getElementById('server-url').value.trim());
+}
+
+async function checkServer() {
+  const url = getServerUrl();
+  const el = document.getElementById('server-status');
+  if (!url) { el.className = 'server-status offline'; el.textContent = '✗ No URL set'; return; }
+  el.className = 'server-status'; el.textContent = 'Checking…';
+  try {
+    const res = await fetch(`${url}/api/status`);
+    if (res.ok) {
+      const d = await res.json();
+      el.className = 'server-status online';
+      el.textContent = `✓ Online — Rumaal: ${d.templates.rumaal}, Safra: ${d.templates.safra}`;
+      loadServerTemplates();
+    } else { throw new Error('Bad response'); }
+  } catch {
+    el.className = 'server-status offline';
+    el.textContent = '✗ Cannot reach server';
+  }
+}
+
+// ── Load templates from server ──────────────────────────────────────────────
+async function loadServerTemplates() {
+  const url = getServerUrl();
+  if (!url) return;
+  for (const b of ['rumaal', 'safra']) {
+    try {
+      const res = await fetch(`${url}/api/template/${b}`);
+      const d = await res.json();
+      if (d.exists) {
+        serverTemplates[b] = d;
+        updateTemplateUI(b, d);
+      } else {
+        serverTemplates[b] = null;
+        updateTemplateUI(b, null);
+      }
+    } catch { serverTemplates[b] = null; updateTemplateUI(b, null); }
+  }
+}
+
+function updateTemplateUI(b, data) {
+  const isImg = data && ['.png','.jpg','.jpeg','.gif','.webp'].includes(data.ext);
+  const url = getServerUrl();
+
+  // Drawer current template row
+  const cur = document.getElementById(b[0] + '-current');
+  const prevImg = document.getElementById(b[0] + '-preview');
+  const curName = document.getElementById(b[0] + '-current-name');
+  if (data) {
+    cur.classList.add('show');
+    curName.textContent = data.filename;
+    if (isImg) { prevImg.src = url + data.url; prevImg.style.display = 'block'; }
+    else { prevImg.style.display = 'none'; }
+  } else {
+    cur.classList.remove('show');
+  }
+
+  // Brand button badge
+  const badge = document.getElementById('badge-' + b);
+  if (data) { badge.className = 'tmpl-badge set'; badge.textContent = '✓ Template saved'; }
+  else { badge.className = 'tmpl-badge notset'; badge.textContent = '⚠ No template saved'; }
+
+  // MTI (if this is the active brand)
+  if (b === brand) updateMTI();
+}
+
+function updateMTI() {
+  const data = serverTemplates[brand];
+  const url = getServerUrl();
+  const icons = { rumaal: '🪆', safra: '🌿' };
+  const names = { rumaal: 'Rumaal', safra: 'Safra' };
+  const iconEl = document.getElementById('mti-icon');
+  const nameEl = document.getElementById('mti-name');
+  const subEl = document.getElementById('mti-sub');
+  const prevEl = document.getElementById('mti-preview');
+
+  nameEl.textContent = names[brand] + ' Master Template';
+  iconEl.textContent = icons[brand];
+
+  if (data) {
+    subEl.textContent = '✓ Saved on server: ' + data.filename;
+    const isImg = ['.png','.jpg','.jpeg','.gif','.webp'].includes(data.ext);
+    if (isImg) { prevEl.src = url + data.url; prevEl.classList.add('show'); iconEl.style.display = 'none'; }
+    else { prevEl.classList.remove('show'); iconEl.style.display = 'block'; }
+  } else {
+    subEl.textContent = 'No template saved yet — upload one in Template Manager ☰';
+    prevEl.classList.remove('show'); iconEl.style.display = 'block';
+  }
+}
+
+// ── Template upload ─────────────────────────────────────────────────────────
+function selectTmpl(b, inp) {
+  if (!inp.files[0]) return;
+  pendingTmpl[b] = inp.files[0];
+  document.getElementById(b[0] + '-tmpl-name').textContent = '✓ ' + inp.files[0].name;
+  document.getElementById(b[0] + '-save-btn').disabled = false;
+}
+
+async function uploadTemplate(b) {
+  const url = getServerUrl();
+  if (!url) { showTmplStatus(b, 'Set your server URL first.', 'err'); return; }
+  if (!pendingTmpl[b]) { showTmplStatus(b, 'Select a file first.', 'err'); return; }
+
+  const btn = document.getElementById(b[0] + '-save-btn');
+  btn.disabled = true; btn.textContent = 'Uploading…';
+
+  const fd = new FormData();
+  fd.append('template', pendingTmpl[b]);
+
+  try {
+    const res = await fetch(`${url}/api/template/${b}`, { method: 'POST', body: fd });
+    const d = await res.json();
+    if (d.success) {
+      serverTemplates[b] = d;
+      updateTemplateUI(b, d);
+      showTmplStatus(b, '✓ Template saved to server!', 'ok');
+      pendingTmpl[b] = null;
+      document.getElementById(b[0] + '-tmpl-name').textContent = '';
+    } else { throw new Error(d.error || 'Upload failed'); }
+  } catch(e) { showTmplStatus(b, '✗ ' + e.message, 'err'); }
+
+  btn.disabled = false;
+  btn.textContent = 'Upload & Save ' + (b.charAt(0).toUpperCase() + b.slice(1)) + ' Template';
+}
+
+async function deleteTemplate(b) {
+  const url = getServerUrl();
+  if (!url) return;
+  if (!confirm('Remove the ' + b + ' master template from the server?')) return;
+  try {
+    const res = await fetch(`${url}/api/template/${b}`, { method: 'DELETE' });
+    const d = await res.json();
+    if (d.success) { serverTemplates[b] = null; updateTemplateUI(b, null); }
+  } catch(e) { alert('Error: ' + e.message); }
+}
+
+function showTmplStatus(b, msg, type) {
+  const el = document.getElementById(b[0] + '-status');
+  el.textContent = msg; el.className = 'tmpl-status ' + type;
+  setTimeout(() => { el.textContent = ''; el.className = 'tmpl-status'; }, 4000);
+}
+
+// ── Brand / tab ─────────────────────────────────────────────────────────────
+function selectBrand(b) {
+  brand = b;
+  document.getElementById('btn-rumaal').classList.toggle('active', b === 'rumaal');
+  document.getElementById('btn-safra').classList.toggle('active', b === 'safra');
+  updateMTI();
+}
+
+function switchTab(tab) {
+  activeTab = tab;
+  document.getElementById('tab-master').classList.toggle('active', tab === 'master');
+  document.getElementById('tab-upload').classList.toggle('active', tab === 'upload');
+  document.getElementById('panel-master').classList.toggle('show', tab === 'master');
+  document.getElementById('panel-upload').classList.toggle('show', tab === 'upload');
+}
+
+// ── File uploads ────────────────────────────────────────────────────────────
+function handlePostUpload(inp) {
+  if (!inp.files[0]) return;
+  uploadedPost = inp.files[0];
+  document.getElementById('post-file-name').textContent = '✓ ' + inp.files[0].name;
+}
+
+function handleDesignUpload(inputId, wrapId, imgId, placeholderId, nameId, actionsId, labelId, slot) {
+  const inp = document.getElementById(inputId);
+  if (!inp.files[0]) return;
+  const file = inp.files[0];
+  if (slot === 1) designFile = file; else designFile2 = file;
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById(imgId).src = e.target.result;
+    document.getElementById(wrapId).style.display = 'block';
+    document.getElementById(placeholderId).style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+  document.getElementById(nameId).textContent = '✓ ' + file.name;
+  const act = document.getElementById(actionsId);
+  act.style.display = 'flex';
+  document.getElementById(labelId).textContent = file.name;
+}
+
+function clearDesign(slot) {
+  const ids = slot === 1
+    ? ['design-file','design-preview-wrap','design-preview','design-placeholder','design-file-name','design-actions','design-label']
+    : ['design-file-2','design-preview-wrap-2','design-preview-2','design-placeholder-2','design-file-name-2','design-actions-2','design-label-2'];
+  if (slot === 1) designFile = null; else designFile2 = null;
+  document.getElementById(ids[0]).value = '';
+  document.getElementById(ids[1]).style.display = 'none';
+  document.getElementById(ids[2]).src = '';
+  document.getElementById(ids[3]).style.display = 'block';
+  document.getElementById(ids[4]).textContent = '';
+  document.getElementById(ids[5]).style.display = 'none';
+}
+
+function updateCount() {
+  document.getElementById('char-count').textContent = document.getElementById('desc-input').value.length;
+}
+
+// ── Generate ────────────────────────────────────────────────────────────────
+async function generatePost() {
+  if (busy) return;
+  const tagline = document.getElementById('tagline-input').value.trim();
+  const desc = document.getElementById('desc-input').value.trim();
+  if (!desc) {
+    const el = document.getElementById('desc-input');
+    el.focus(); el.style.borderColor = '#c44';
+    setTimeout(() => { el.style.borderColor = ''; }, 2500);
+    return;
+  }
+
+  busy = true;
+  const btn = document.getElementById('gen-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="dots"><span></span><span></span><span></span></span>';
+
+  const outArea = document.getElementById('output-area');
+  const outBox = document.getElementById('output-box');
+  outArea.classList.add('show');
+  outBox.textContent = '';
+
+  const tmplData = serverTemplates[brand];
+  const serverUrl = getServerUrl();
+  const tmplInfo = tmplData
+    ? `${brand.charAt(0).toUpperCase()+brand.slice(1)} master template saved on server (${tmplData.filename}) — accessible at ${serverUrl}${tmplData.url}`
+    : `${brand.charAt(0).toUpperCase()+brand.slice(1)} master template (not yet uploaded to server — designer should use the brand's default master)`;
+
+  const activeDesign = activeTab === 'master' ? designFile : designFile2;
+  const designInfo = activeDesign
+    ? `DESIGN / PHOTO TO PLACE: "${activeDesign.name}" — place or swap this image into the designated image area of the template. Use it exactly as provided; do not alter, recolor, or apply filters. Match the placement area's dimensions from the master template.`
+    : `DESIGN / PHOTO: No new image uploaded — keep the existing image from the template unchanged.`;
+
+  const taglineRule = tagline
+    ? `TAGLINE CHANGE: Replace the existing tagline with: "${tagline}"\nCRITICAL: Use the EXACT same font, size, weight, color, alignment, and position as the original tagline. Do NOT use any different font.`
+    : `TAGLINE: Leave the tagline completely unchanged.`;
+
+  const prompt = `You are Jupiter S Bot — a precise Instagram post editing assistant for two fashion brands: Rumaal and Safra.
+
+TASK DETAILS:
+- Brand: ${brand.toUpperCase()}
+- Post source: ${tmplInfo}
+- Output canvas: 1080 × 1350 px (Instagram 4:5 ratio)
+
+━━━━━━━━━━━━━━━━━━━━━━
+🔒 ABSOLUTE FONT RULE — NON-NEGOTIABLE
+━━━━━━━━━━━━━━━━━━━━━━
+NEVER change any font. Every text element must remain in the EXACT font, weight, style, size, letter-spacing, and color as the master template. If modifying or adding text, match the existing font for that element precisely. Never introduce or suggest a different font.
+
+━━━━━━━━━━━━━━━━━━━━━━
+${designInfo}
+
+━━━━━━━━━━━━━━━━━━━━━━
+${taglineRule}
+
+━━━━━━━━━━━━━━━━━━━━━━
+POST CHANGES REQUESTED:
+━━━━━━━━━━━━━━━━━━━━━━
+${desc}
+
+━━━━━━━━━━━━━━━━━━━━━━
+RESPONSE FORMAT:
+━━━━━━━━━━━━━━━━━━━━━━
+1. EDITING STEPS — numbered, each specifying: element, new content/value, font/color confirmation
+2. WHAT TO LEAVE UNCHANGED — brief list
+3. FINAL CHECKLIST — for the designer to verify before export
+4. CANVAS REMINDER — 1080 × 1350 px, 72 dpi (screen) or 300 dpi (print)
+
+Precise, professional, no extra unsolicited suggestions.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await res.json();
+    outBox.textContent = data.content?.map(b => b.text || '').join('\n') || 'No response received.';
+  } catch(e) {
+    outBox.innerHTML = '<span class="error-text">⚠️ Error generating instructions. Check your connection.</span>';
+  }
+
+  busy = false;
+  btn.disabled = false;
+  btn.innerHTML = 'Generate Post Instructions ✦';
+}
+
+// ── Output actions ──────────────────────────────────────────────────────────
+function downloadOutput() {
+  const text = document.getElementById('output-box').textContent;
+  if (!text) return;
+  const tagline = document.getElementById('tagline-input').value.trim();
+  const brandName = brand.charAt(0).toUpperCase() + brand.slice(1);
+  const date = new Date().toISOString().slice(0,10);
+  const filename = `JupiterSBot_${brandName}${tagline ? '_' + tagline.replace(/\s+/g,'_').slice(0,20) : ''}_${date}.txt`;
+  const blob = new Blob([text], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function copyOutput() {
+  const text = document.getElementById('output-box').textContent;
+  if (!text) return;
+  navigator.clipboard.writeText(text).then(() => {
+    const b = document.querySelector('.action-btn');
+    const orig = b.textContent;
+    b.textContent = '✓ Copied!';
+    b.style.background = 'var(--accent)'; b.style.color = '#fff';
+    setTimeout(() => { b.textContent = orig; b.style.background=''; b.style.color=''; }, 2200);
+  });
+}
+
+// ── Drawer ──────────────────────────────────────────────────────────────────
+function toggleDrawer() {
+  const d = document.getElementById('drawer');
+  if (d.classList.contains('open')) closeDrawer();
+  else { d.classList.add('open'); document.getElementById('drawer-overlay').classList.add('show'); document.getElementById('burger-btn').classList.add('open'); }
+}
+function closeDrawer() {
+  document.getElementById('drawer').classList.remove('open');
+  document.getElementById('drawer-overlay').classList.remove('show');
+  document.getElementById('burger-btn').classList.remove('open');
+}
+
+// ── Init ─────────────────────────────────────────────────────────────────────
+
+// ── Password ────────────────────────────────────────────────────────────────
+const CORRECT_PASSWORD = "@husaina";
+
+function checkPassword() {
+  const input = document.getElementById("lock-input");
+  const error = document.getElementById("lock-error");
+  if (input.value === CORRECT_PASSWORD) {
+    sessionStorage.setItem("jsbot_auth", "1");
+    document.getElementById("lock-screen").style.display = "none";
+  } else {
+    error.textContent = "Incorrect password. Try again.";
+    input.classList.add("error");
+    input.value = "";
+    setTimeout(() => { input.classList.remove("error"); error.textContent = ""; }, 2000);
+  }
+}
+
+function toggleEye() {
+  const inp = document.getElementById("lock-input");
+  inp.type = inp.type === "password" ? "text" : "password";
+}
+
+// Check if already authenticated this session
+window.addEventListener("DOMContentLoaded", () => {
+  if (sessionStorage.getItem("jsbot_auth") === "1") {
+    document.getElementById("lock-screen").style.display = "none";
+  }
+  const saved = localStorage.getItem("jsbot_server");
+  if (saved) {
+    document.getElementById("server-url").value = saved;
+    loadServerTemplates();
+  }
+});
+
+</script>
+</body>
+</html>
